@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Banner OBS Trading & WhatsApp</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Montserrat, Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Montserrat', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-deep: #080a0c;
+      --border-subtle: rgba(255, 255, 255, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.14);
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: #080a0c;
+      color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Preview transparency checkerboard */
+    body.bg-preview-transparent {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(-45deg, #1e293b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1e293b 75%),
+        linear-gradient(-45deg, transparent 75%, #1e293b 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* True transparency for OBS Browser Source (?obs=1) */
+    body.bg-obs-transparent {
+      background: transparent !important;
+      background-image: none !important;
+    }
+
+    /* Chroma Key Green */
+    body.bg-chroma {
+      background: #00ff00 !important;
+      background-image: none !important;
+    }
+
+    /* Main broadcast banner shell */
+    .broadcast-shell {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(10, 13, 16, 0.98) 0%, rgba(8, 10, 12, 0.99) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 24px 60px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Subtle animated trading chart background layer */
+    #tradingBgCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.24;
+      transition: opacity 0.35s ease;
+    }
+
+    .banner-content {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Subtle periodic light sweep across outline pills */
+    .outline-pill-sweep {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .outline-pill-sweep::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(
+        105deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.24) 50%,
+        transparent 100%
+      );
+      animation: lightSweep 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes lightSweep {
+      0%, 55% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    /* Subtle neon glow pulse for live status dot & WhatsApp icon */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.95); }
+    }
+
+    .animate-soft-pulse {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Slide transitions (broadcast-style vertical fade & settle) */
+    .swap-slot {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .swap-item {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition:
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .swap-item.is-active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .swap-item.is-exit {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    /* Horizontal divider hairlines on bottom bar */
+    .bottom-hairline {
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.35));
+    }
+
+    .bottom-hairline-right {
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.06));
+    }
+
+    /* Vertical separator line matching reference image */
+    .vertical-divider {
+      width: 1px;
+      align-self: stretch;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex flex-col items-center justify-center p-3 sm:p-6 overflow-x-hidden select-none">
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-emerald-600/95 text-white text-xs font-semibold shadow-2xl border border-emerald-400/40 transform -translate-y-4 opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+    </svg>
+    <span id="toastText">Listo</span>
+  </div>
+
+  <!-- MAIN HORIZONTAL OVERLAY BANNER (Target ~1200x175px desktop) -->
+  <main class="w-full max-w-[1200px]">
+    <section id="obsBanner" class="broadcast-shell w-full rounded-2xl px-4 sm:px-7 pt-4 pb-3 flex flex-col gap-2.5 transition-all duration-300">
+
+      <!-- Real-time animated candlestick & smooth area chart background -->
+      <canvas id="tradingBgCanvas" aria-hidden="true"></canvas>
+
+      <div class="banner-content flex flex-col gap-2.5 w-full">
+
+      <!-- TOP ROW: Two ultra-clean balanced sections separated by a vertical hairline -->
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 md:gap-0 min-h-[96px]">
+
+        <!-- ================================================================
+             LEFT SIDE: ACTIVE TRADING SESSION (Only shows the live session)
+        ================================================================ -->
+        <div class="w-full md:w-[46%] flex items-center justify-center md:justify-start md:pr-6">
+          <div id="sessionCard" class="w-full flex flex-col items-center md:items-start gap-2 transition-all duration-500">
+
+            <!-- Icon + Session Name -->
+            <div class="flex items-center gap-3.5 max-w-full">
+              <!-- Stylized Session Vector Icon Container -->
+              <div id="sessionIconWrap" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-cyan-400/45 bg-cyan-500/10 flex items-center justify-center shrink-0 shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]">
+                <!-- Populated dynamically by JS -->
+              </div>
+
+              <div class="min-w-0 text-left">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-display font-bold uppercase tracking-[0.2em] text-slate-400">
+                    Sesión Activa
+                  </span>
+                  <span id="overlapCounterPill" class="hidden text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-white/25 text-slate-200 bg-white/5">
+                    1/2
+                  </span>
+                </div>
+                <h1 id="sessionTitle" class="font-display text-lg sm:text-[22px] font-extrabold tracking-tight text-white leading-tight truncate">
+                  NY ARCA 23/5
+                </h1>
+              </div>
+            </div>
+
+            <!-- Thin Rounded Outline Pill: Status + Schedule/Countdown -->
+            <div class="flex items-center gap-2 flex-wrap justify-center md:justify-start">
+              <div id="sessionStatusPill" class="outline-pill-sweep inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-cyan-400/65 bg-cyan-500/10 text-cyan-300 font-display text-[11px] font-extrabold uppercase tracking-[0.14em]">
+                <span id="sessionStatusDot" class="w-2 h-2 rounded-full bg-cyan-400 animate-soft-pulse"></span>
+                <span id="sessionStatusText">ABIERTA</span>
+              </div>
+
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/20 bg-white/[0.03] font-mono text-[11px] font-semibold text-slate-200 tabular-nums">
+                <span id="sessionScheduleText" class="text-slate-400">23H / 5D</span>
+                <span class="text-white/25">•</span>
+                <span id="sessionCountdownText" class="text-emerald-400">--:--:--</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Subtle Vertical Divider (desktop) -->
+        <div class="hidden md:block vertical-divider mx-2"></div>
+        <!-- Subtle Horizontal Divider (mobile) -->
+        <div class="block md:hidden w-full h-px bg-white/15"></div>
+
+        <!-- ================================================================
+             RIGHT SIDE: WHATSAPP COMMUNITY PROMO (Animated GIF-like slides)
+        ================================================================ -->
+        <div class="w-full md:w-[54%] flex flex-col items-center md:items-end justify-center md:pl-6 gap-2">
+
+          <!-- Brand Header + Vector WhatsApp Icon -->
+          <div class="flex items-center justify-center md:justify-end gap-3.5 w-full">
+            <!-- Animated WhatsApp Vector Logo -->
+            <div class="relative shrink-0">
+              <div class="absolute inset-0 rounded-xl bg-emerald-400/30 blur-md animate-soft-pulse"></div>
+              <div class="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-emerald-400/60 bg-emerald-500/15 flex items-center justify-center">
+                <svg class="w-6 h-6 sm:w-7 sm:h-7 text-emerald-400 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-5.824 4.74-10.563 10.564-10.563 5.826 0 10.564 4.738 10.564 10.564s-4.738 10.542-10.564 10.542z"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- Rotating Promo Headline -->
+            <div class="flex flex-col items-start md:items-end min-w-0 flex-1">
+              <span id="brandNameDisplay" class="text-[10px] font-display font-bold uppercase tracking-[0.22em] text-emerald-400">
+                COMUNIDAD WHATSAPP
+              </span>
+
+              <div class="swap-slot w-full h-7 sm:h-8 mt-0.5">
+                <div class="swap-item is-active !justify-start md:!justify-end" data-promo="0">
+                  <span class="font-display text-base sm:text-xl font-black tracking-tight text-white uppercase truncate">
+                    ÚNETE A LA COMUNIDAD
+                  </span>
+                </div>
+                <div class="swap-item !justify-start md:!justify-end" data-promo="1">
+                  <span class="font-display text-base sm:text-xl font-black tracking-tight text-white uppercase truncate">
+                    ANÁLISIS &amp; SEÑALES EN VIVO
+                  </span>
+                </div>
+                <div class="swap-item !justify-start md:!justify-end" data-promo="2">
+                  <span class="font-display text-base sm:text-xl font-black tracking-tight text-white uppercase truncate">
+                    NO OPERES SOLO
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rotating Shimmer Outline CTA Pill -->
+          <div class="flex items-center justify-center md:justify-end gap-2 w-full">
+            <div class="outline-pill-sweep swap-slot w-full max-w-[290px] h-7 rounded-full border border-emerald-400/60 bg-emerald-500/10">
+              <div class="swap-item is-active" data-pill="0">
+                <span id="customCtaText" class="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-emerald-300">
+                  LINK EN EL PERFIL
+                </span>
+              </div>
+              <div class="swap-item" data-pill="1">
+                <span class="font-display text-[11px] font-extrabold uppercase tracking-[0.14em] text-cyan-300">
+                  ACCESO GRATUITO
+                </span>
+              </div>
+              <div class="swap-item" data-pill="2">
+                <span class="font-display text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.1em] text-emerald-300">
+                  ENTRA POR EL LINK DEL PERFIL
+                </span>
+              </div>
+            </div>
+
+            <!-- Minimal slide dots -->
+            <div class="hidden sm:flex items-center gap-1" id="promoDots">
+              <span class="w-3 h-1 rounded-full bg-emerald-400 transition-all duration-300"></span>
+              <span class="w-1.5 h-1 rounded-full bg-white/25 transition-all duration-300"></span>
+              <span class="w-1.5 h-1 rounded-full bg-white/25 transition-all duration-300"></span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ================================================================
+           BOTTOM STRIP: Reference-style "————— [ CENTRAL PILL ] —————"
+      ================================================================ -->
+      <div class="flex items-center justify-center gap-3 sm:gap-5 pt-1">
+        <div class="bottom-hairline"></div>
+
+        <div class="outline-pill-sweep swap-slot w-[310px] sm:w-[390px] h-7 rounded-full border border-white/35 bg-white/[0.04] shrink-0">
+          <!-- Central Pill Slide A: Smart Money Real + Live Colombia Clock -->
+          <div class="swap-item is-active gap-2 px-3" data-bottom="0">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-soft-pulse shrink-0"></span>
+            <span id="bottomBrandName" class="text-[10px] sm:text-[11px] font-display font-extrabold uppercase tracking-[0.14em] text-white truncate">
+              SMART MONEY REAL
+            </span>
+            <span class="text-white/25">•</span>
+            <span id="colombiaClock" class="font-mono text-xs sm:text-[13px] font-extrabold text-cyan-300 tabular-nums shrink-0">
+              --:--:--
+            </span>
+            <span class="text-[10px] font-display font-bold uppercase tracking-[0.1em] text-slate-400 shrink-0">
+              COT
+            </span>
+          </div>
+
+          <!-- Central Pill Slide B: Smart Money Real + Link en el Perfil -->
+          <div class="swap-item gap-2 px-3" data-bottom="1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-soft-pulse shrink-0"></span>
+            <span id="bottomCtaMirror" class="font-display text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.13em] text-emerald-300 truncate">
+              SMART MONEY REAL · LINK EN EL PERFIL
+            </span>
+          </div>
+        </div>
+
+        <div class="bottom-hairline-right"></div>
+      </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       COLLAPSIBLE CONTROL PANEL (Auto-hidden when URL has ?obs=1)
+  ================================================================ -->
+  <aside id="controlPanelWrapper" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-1.5rem)] max-w-3xl z-40">
+    <div class="flex justify-center mb-2">
+      <button id="togglePanelBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0e1217]/95 hover:bg-slate-800 border border-white/20 text-xs font-display font-bold text-slate-100 shadow-2xl transition-all cursor-pointer">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+        </svg>
+        <span id="togglePanelLabel">Abrir Panel de Control OBS</span>
+      </button>
+    </div>
+
+    <div id="controlPanel" class="hidden rounded-2xl bg-[#0e1217]/96 backdrop-blur-xl border border-white/20 shadow-2xl p-4 sm:p-5 text-slate-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+        <div>
+          <h2 class="font-display text-sm font-bold text-white flex items-center gap-2">
+            Panel Broadcast OBS
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              UTC-5 Colombia
+            </span>
+          </h2>
+          <p class="text-[11px] text-slate-400 mt-0.5">Prueba cualquier sesión, ajusta la estética y copia la URL limpia para OBS.</p>
+        </div>
+
+        <button id="copyObsUrlBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-display font-bold transition-all cursor-pointer shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+          </svg>
+          Copiar URL OBS (?obs=1)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Force Session Preview -->
+        <div>
+          <label for="selectSessionOverride" class="block text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 mb-1">
+            Probar Sesión
+          </label>
+          <select id="selectSessionOverride" class="w-full px-3 py-2 rounded-xl bg-[#080a0c] border border-white/20 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <option value="auto" selected>Auto (Tiempo real COT)</option>
+            <option value="ny_arca_overnight">NY Arca · Overnight (21:00–04:00)</option>
+            <option value="ny_arca_early">NY Arca · Early (04:00–09:30)</option>
+            <option value="ny_arca_core">NY Arca · Core (09:30–16:00)</option>
+            <option value="ny_arca_late">NY Arca · Late (16:00–20:00)</option>
+            <option value="ny_arca_pause">NY Arca · Pausa 1H (20:00–21:00)</option>
+            <option value="ny_normal">Nueva York (Normal)</option>
+            <option value="london">Londres</option>
+            <option value="asia">Asia (Tokio)</option>
+            <option value="sydney">Sídney</option>
+          </select>
+        </div>
+
+        <!-- Background Mode -->
+        <div>
+          <label for="selectBgMode" class="block text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 mb-1">
+            Fondo
+          </label>
+          <select id="selectBgMode" class="w-full px-3 py-2 rounded-xl bg-[#080a0c] border border-white/20 text-xs text-white focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <option value="solid" selected>Negro sólido (#080a0c)</option>
+            <option value="transparent">Transparente (OBS)</option>
+            <option value="chroma">Verde Chroma Key</option>
+          </select>
+        </div>
+
+        <!-- Editable Brand Name -->
+        <div>
+          <label for="inputBrand" class="block text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 mb-1">
+            Marca / Título
+          </label>
+          <input id="inputBrand" type="text" value="COMUNIDAD WHATSAPP" class="w-full px-3 py-2 rounded-xl bg-[#080a0c] border border-white/20 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+
+        <!-- Editable CTA -->
+        <div>
+          <label for="inputCta" class="block text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 mb-1">
+            Texto CTA (Slide 1)
+          </label>
+          <input id="inputCta" type="text" value="LINK EN EL PERFIL" class="w-full px-3 py-2 rounded-xl bg-[#080a0c] border border-white/20 text-xs text-white focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+        </div>
+      </div>
+
+      <!-- Animated Trading Chart Background Controls -->
+      <div class="mt-3 pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-2 text-xs font-display font-bold text-slate-200 cursor-pointer">
+            <input id="toggleChartBg" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-400 cursor-pointer" />
+            Gráfico de trading animado en fondo
+          </label>
+        </div>
+        <div class="flex items-center gap-2.5 w-full sm:w-56">
+          <span class="text-[10px] font-display font-bold uppercase tracking-wider text-slate-400 shrink-0">Intensidad</span>
+          <input id="chartOpacityRange" type="range" min="5" max="55" value="24" class="w-full accent-cyan-400 cursor-pointer" />
+          <span id="chartOpacityVal" class="font-mono text-[11px] text-cyan-300 w-8 text-right">24%</span>
+        </div>
+      </div>
+
+      <p class="mt-3 text-[11px] text-slate-400">
+        Tamaño recomendado en OBS Browser Source: <code class="px-1.5 py-0.5 rounded bg-white/10 text-cyan-300 font-mono">1200 × 175</code>.
+      </p>
+    </div>
+  </aside>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. CONFIG & URL PARAMS
+      // ============================================================
+      const urlParams = new URLSearchParams(window.location.search);
+      const isObsMode = urlParams.get('obs') === '1';
+
+      // DOM elements
+      const body = document.body;
+      const controlPanelWrapper = document.getElementById('controlPanelWrapper');
+      const controlPanel = document.getElementById('controlPanel');
+      const togglePanelBtn = document.getElementById('togglePanelBtn');
+      const togglePanelLabel = document.getElementById('togglePanelLabel');
+
+      const selectSessionOverride = document.getElementById('selectSessionOverride');
+      const selectBgMode = document.getElementById('selectBgMode');
+      const inputBrand = document.getElementById('inputBrand');
+      const inputCta = document.getElementById('inputCta');
+      const copyObsUrlBtn = document.getElementById('copyObsUrlBtn');
+      const toggleChartBg = document.getElementById('toggleChartBg');
+      const chartOpacityRange = document.getElementById('chartOpacityRange');
+      const chartOpacityVal = document.getElementById('chartOpacityVal');
+      const tradingBgCanvas = document.getElementById('tradingBgCanvas');
+
+      const brandNameDisplay = document.getElementById('brandNameDisplay');
+      const customCtaText = document.getElementById('customCtaText');
+      const bottomBrandName = document.getElementById('bottomBrandName');
+      const bottomCtaMirror = document.getElementById('bottomCtaMirror');
+      const colombiaClockEl = document.getElementById('colombiaClock');
+
+      const sessionIconWrap = document.getElementById('sessionIconWrap');
+      const sessionTitle = document.getElementById('sessionTitle');
+      const overlapCounterPill = document.getElementById('overlapCounterPill');
+      const sessionStatusPill = document.getElementById('sessionStatusPill');
+      const sessionStatusDot = document.getElementById('sessionStatusDot');
+      const sessionStatusText = document.getElementById('sessionStatusText');
+      const sessionScheduleText = document.getElementById('sessionScheduleText');
+      const sessionCountdownText = document.getElementById('sessionCountdownText');
+
+      // Toast helper
+      function showToast(text) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastText').textContent = text;
+        toast.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+        }, 2500);
+      }
+
+      // ============================================================
+      // 2. SESSION DEFINITIONS & VECTOR ICONS
+      //    Exact priority order requested:
+      //    1. NY Arca (23/5)
+      //    2. Nueva York (Normal)
+      //    3. Londres
+      //    4. Asia (Tokio)
+      //    5. Sídney
+      // ============================================================
+      const SESSION_META = {
+        ny_arca_overnight: {
+          title: 'NY ARCA · OVERNIGHT',
+          schedule: '21:00 – 04:00 COT',
+          accent: 'cyan',
+          svg: `<svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-7 4 14 2-7h6"/>
+                </svg>`
+        },
+        ny_arca_early: {
+          title: 'NY ARCA · EARLY',
+          schedule: '04:00 – 09:30 COT',
+          accent: 'cyan',
+          svg: `<svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-7 4 14 2-7h6"/>
+                </svg>`
+        },
+        ny_arca_core: {
+          title: 'NY ARCA · CORE',
+          schedule: '09:30 – 16:00 COT',
+          accent: 'emerald',
+          svg: `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-7 4 14 2-7h6"/>
+                </svg>`
+        },
+        ny_arca_late: {
+          title: 'NY ARCA · LATE',
+          schedule: '16:00 – 20:00 COT',
+          accent: 'cyan',
+          svg: `<svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l2-7 4 14 2-7h6"/>
+                </svg>`
+        },
+        ny_arca_pause: {
+          title: 'NY ARCA · PAUSA 1H',
+          schedule: '20:00 – 21:00 COT',
+          accent: 'amber',
+          svg: `<svg class="w-6 h-6 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>`
+        },
+        ny_normal: {
+          title: 'NUEVA YORK',
+          schedule: '08:00 – 17:00',
+          accent: 'emerald',
+          svg: `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V9l4-2v14m4 0V3l4 2v16m2 0v-8l2 1v7"/>
+                </svg>`
+        },
+        london: {
+          title: 'LONDRES',
+          schedule: '03:00 – 12:00',
+          accent: 'cyan',
+          svg: `<svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+                </svg>`
+        },
+        asia: {
+          title: 'ASIA (TOKIO)',
+          schedule: '19:00 – 04:00',
+          accent: 'emerald',
+          svg: `<svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>`
+        },
+        sydney: {
+          title: 'SÍDNEY',
+          schedule: '17:00 – 02:00',
+          accent: 'cyan',
+          svg: `<svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="4"/>
+                  <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/>
+                </svg>`
+        },
+        closed: {
+          title: 'MERCADO CERRADO',
+          schedule: 'ABRE DOM 21:00 COT',
+          accent: 'slate',
+          svg: `<svg class="w-6 h-6 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <rect x="4" y="11" width="16" height="10" rx="2"/>
+                  <path stroke-linecap="round" d="M8 11V7a4 4 0 018 0v4"/>
+                </svg>`
+        }
+      };
+
+      // ============================================================
+      // 3. REAL-TIME COLOMBIA CLOCK (America/Bogota, UTC-5)
+      // ============================================================
+      function getColombiaTime() {
+        const now = new Date();
+        const fmt = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Bogota',
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        });
+        const parts = fmt.formatToParts(now);
+        const m = {};
+        parts.forEach(p => { m[p.type] = p.value; });
+        const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+        const day = dayMap[m.weekday];
+        const hour = parseInt(m.hour, 10) % 24;
+        const minute = parseInt(m.minute, 10);
+        const second = parseInt(m.second, 10);
+        return {
+          day,
+          hour,
+          minute,
+          second,
+          totalMinutes: hour * 60 + minute,
+          totalSeconds: (hour * 60 + minute) * 60 + second
+        };
+      }
+
+      const pad = n => String(n).padStart(2, '0');
+
+      function formatDuration(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+      }
+
+      function computeActiveSessions(t) {
+        const { day, totalMinutes, totalSeconds } = t;
+
+        // Verified NYSE Arca 23/5 weekly cycle:
+        // Sunday 9:00 PM COT (21:00) through Friday 8:00 PM COT (20:00)
+        const isWeekend =
+          day === 6 ||
+          (day === 5 && totalMinutes >= 20 * 60) ||
+          (day === 0 && totalMinutes < 21 * 60);
+
+        // Daily maintenance pause: Monday–Thursday 8:00 PM – 9:00 PM COT
+        const inDailyPause =
+          day >= 1 && day <= 4 &&
+          totalMinutes >= 20 * 60 && totalMinutes < 21 * 60;
+
+        const isWeekday = day >= 1 && day <= 5;
+        const list = [];
+
+        if (isWeekend) {
+          let targetSec;
+          if (day === 0) {
+            targetSec = 21 * 3600 - totalSeconds;
+          } else if (day === 6) {
+            targetSec = (24 * 3600 - totalSeconds) + 21 * 3600;
+          } else {
+            targetSec = (24 * 3600 - totalSeconds) + 24 * 3600 + 21 * 3600;
+          }
+          return {
+            sessions: [{ key: 'closed', status: 'CERRADA', secondsLeft: targetSec }],
+            isOverlap: false
+          };
+        }
+
+        // 1. NYSE Arca (23/5) sub-sessions
+        if (inDailyPause) {
+          list.push({
+            key: 'ny_arca_pause',
+            status: 'PAUSA 1H',
+            secondsLeft: 21 * 3600 - totalSeconds
+          });
+        } else if (totalMinutes >= 21 * 60 || totalMinutes < 4 * 60) {
+          // Overnight: 9:00 PM – 4:00 AM COT
+          const left = totalMinutes >= 21 * 60
+            ? (24 * 3600 - totalSeconds) + 4 * 3600
+            : 4 * 3600 - totalSeconds;
+          list.push({ key: 'ny_arca_overnight', status: 'OVERNIGHT', secondsLeft: left });
+        } else if (totalMinutes >= 4 * 60 && totalMinutes < 9 * 60 + 30) {
+          // Early (Pre-market): 4:00 AM – 9:30 AM COT
+          list.push({ key: 'ny_arca_early', status: 'EARLY', secondsLeft: (9 * 60 + 30) * 60 - totalSeconds });
+        } else if (totalMinutes >= 9 * 60 + 30 && totalMinutes < 16 * 60) {
+          // Core (Regular): 9:30 AM – 4:00 PM COT
+          list.push({ key: 'ny_arca_core', status: 'CORE', secondsLeft: 16 * 3600 - totalSeconds });
+        } else if (totalMinutes >= 16 * 60 && totalMinutes < 20 * 60) {
+          // Late (After-hours): 4:00 PM – 8:00 PM COT
+          list.push({ key: 'ny_arca_late', status: 'LATE', secondsLeft: 20 * 3600 - totalSeconds });
+        }
+
+        // 2. Nueva York (Normal): 08:00 - 17:00 COT (Mon-Fri)
+        if (isWeekday && totalMinutes >= 8 * 60 && totalMinutes < 17 * 60) {
+          list.push({ key: 'ny_normal', status: 'ABIERTA', secondsLeft: 17 * 3600 - totalSeconds });
+        }
+
+        // 3. Londres: 03:00 - 12:00 COT (Mon-Fri)
+        if (isWeekday && totalMinutes >= 3 * 60 && totalMinutes < 12 * 60) {
+          list.push({ key: 'london', status: 'ABIERTA', secondsLeft: 12 * 3600 - totalSeconds });
+        }
+
+        // 4. Asia (Tokio): 19:00 - 04:00 COT
+        const asiaOpen =
+          (day >= 0 && day <= 4 && totalMinutes >= 19 * 60) ||
+          (day >= 1 && day <= 5 && totalMinutes < 4 * 60);
+        if (asiaOpen) {
+          const left = totalMinutes >= 19 * 60
+            ? (24 * 3600 - totalSeconds) + 4 * 3600
+            : 4 * 3600 - totalSeconds;
+          list.push({ key: 'asia', status: 'ABIERTA', secondsLeft: left });
+        }
+
+        // 5. Sídney: 17:00 - 02:00 COT
+        const sydneyOpen =
+          (day >= 0 && day <= 4 && totalMinutes >= 17 * 60) ||
+          (day >= 1 && day <= 5 && totalMinutes < 2 * 60);
+        if (sydneyOpen) {
+          const left = totalMinutes >= 17 * 60
+            ? (24 * 3600 - totalSeconds) + 2 * 3600
+            : 2 * 3600 - totalSeconds;
+          list.push({ key: 'sydney', status: 'ABIERTA', secondsLeft: left });
+        }
+
+        return { sessions: list, isOverlap: list.length >= 2 };
+      }
+
+      // ============================================================
+      // 4. RENDERING & ROTATION STATE
+      // ============================================================
+      let activeSessionIndex = 0;
+      let promoIndex = 0;
+      let bottomIndex = 0;
+
+      function applyAccentStyles(accent) {
+        if (accent === 'emerald') {
+          sessionIconWrap.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-emerald-400/50 bg-emerald-500/12 flex items-center justify-center shrink-0 shadow-[0_0_20px_-6px_rgba(16,185,129,0.5)]';
+          sessionStatusPill.className = 'outline-pill-sweep inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-emerald-400/65 bg-emerald-500/10 text-emerald-300 font-display text-[11px] font-extrabold uppercase tracking-[0.14em]';
+          sessionStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-soft-pulse';
+        } else if (accent === 'amber') {
+          sessionIconWrap.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-amber-400/55 bg-amber-500/12 flex items-center justify-center shrink-0';
+          sessionStatusPill.className = 'outline-pill-sweep inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-amber-400/65 bg-amber-500/10 text-amber-300 font-display text-[11px] font-extrabold uppercase tracking-[0.14em]';
+          sessionStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-soft-pulse';
+        } else if (accent === 'slate') {
+          sessionIconWrap.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-white/25 bg-white/5 flex items-center justify-center shrink-0';
+          sessionStatusPill.className = 'outline-pill-sweep inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-white/30 bg-white/5 text-slate-300 font-display text-[11px] font-extrabold uppercase tracking-[0.14em]';
+          sessionStatusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        } else {
+          sessionIconWrap.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-cyan-400/50 bg-cyan-500/12 flex items-center justify-center shrink-0 shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]';
+          sessionStatusPill.className = 'outline-pill-sweep inline-flex items-center gap-2 px-3.5 py-1 rounded-full border border-cyan-400/65 bg-cyan-500/10 text-cyan-300 font-display text-[11px] font-extrabold uppercase tracking-[0.14em]';
+          sessionStatusDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-soft-pulse';
+        }
+      }
+
+      function renderSessionUI() {
+        const t = getColombiaTime();
+        colombiaClockEl.textContent = `${pad(t.hour)}:${pad(t.minute)}:${pad(t.second)}`;
+
+        const override = selectSessionOverride.value;
+        let current;
+        let isOverlap = false;
+        let totalActive = 1;
+
+        if (override !== 'auto' && SESSION_META[override]) {
+          current = { key: override, status: 'VISTA PREVIA', secondsLeft: 0 };
+        } else {
+          const result = computeActiveSessions(t);
+          totalActive = result.sessions.length;
+          isOverlap = result.isOverlap;
+          if (activeSessionIndex >= totalActive) activeSessionIndex = 0;
+          current = result.sessions[activeSessionIndex];
+        }
+
+        const meta = SESSION_META[current.key];
+        sessionIconWrap.innerHTML = meta.svg;
+        sessionTitle.textContent = meta.title;
+        sessionScheduleText.textContent = meta.schedule;
+        sessionCountdownText.textContent = current.secondsLeft > 0 ? formatDuration(current.secondsLeft) : 'EN VIVO';
+        sessionStatusText.textContent = isOverlap ? 'SOLAPAMIENTO' : current.status;
+        applyAccentStyles(meta.accent);
+
+        if (isOverlap && override === 'auto') {
+          overlapCounterPill.textContent = `${activeSessionIndex + 1}/${totalActive}`;
+          overlapCounterPill.classList.remove('hidden');
+        } else {
+          overlapCounterPill.classList.add('hidden');
+        }
+      }
+
+      function swapGroup(selector, nextIdx) {
+        const items = Array.from(document.querySelectorAll(selector));
+        items.forEach((el, idx) => {
+          if (idx === nextIdx) {
+            el.classList.remove('is-exit');
+            el.classList.add('is-active');
+          } else if (el.classList.contains('is-active')) {
+            el.classList.remove('is-active');
+            el.classList.add('is-exit');
+            setTimeout(() => el.classList.remove('is-exit'), 560);
+          }
+        });
+      }
+
+      function rotatePromoSlides() {
+        promoIndex = (promoIndex + 1) % 3;
+        swapGroup('[data-promo]', promoIndex);
+        swapGroup('[data-pill]', promoIndex);
+
+        const dots = Array.from(document.querySelectorAll('#promoDots span'));
+        dots.forEach((d, idx) => {
+          d.className = idx === promoIndex
+            ? 'w-3 h-1 rounded-full bg-emerald-400 transition-all duration-300'
+            : 'w-1.5 h-1 rounded-full bg-white/25 transition-all duration-300';
+        });
+      }
+
+      function rotateBottomBar() {
+        bottomIndex = (bottomIndex + 1) % 2;
+        swapGroup('[data-bottom]', bottomIndex);
+      }
+
+      function rotateActiveSession() {
+        if (selectSessionOverride.value !== 'auto') return;
+        const result = computeActiveSessions(getColombiaTime());
+        if (result.sessions.length > 1) {
+          activeSessionIndex = (activeSessionIndex + 1) % result.sessions.length;
+          renderSessionUI();
+        }
+      }
+
+      // ============================================================
+      // 5. BACKGROUND MODES & CONTROL PANEL
+      // ============================================================
+      function applyBgMode(mode) {
+        body.classList.remove('bg-preview-transparent', 'bg-obs-transparent', 'bg-chroma');
+        if (mode === 'transparent') {
+          body.classList.add(isObsMode ? 'bg-obs-transparent' : 'bg-preview-transparent');
+        } else if (mode === 'chroma') {
+          body.classList.add('bg-chroma');
+        }
+      }
+
+      togglePanelBtn.addEventListener('click', () => {
+        const hidden = controlPanel.classList.contains('hidden');
+        controlPanel.classList.toggle('hidden');
+        togglePanelLabel.textContent = hidden ? 'Ocultar Panel de Control' : 'Abrir Panel de Control OBS';
+      });
+
+      selectSessionOverride.addEventListener('change', () => {
+        activeSessionIndex = 0;
+        renderSessionUI();
+      });
+
+      selectBgMode.addEventListener('change', e => applyBgMode(e.target.value));
+
+      inputBrand.addEventListener('input', e => {
+        brandNameDisplay.textContent = e.target.value.trim() || 'COMUNIDAD WHATSAPP';
+      });
+
+      inputCta.addEventListener('input', e => {
+        const val = e.target.value.trim() || 'LINK EN EL PERFIL';
+        customCtaText.textContent = val;
+        bottomCtaMirror.textContent = `SMART MONEY REAL · ${val}`;
+      });
+
+      toggleChartBg.addEventListener('change', e => {
+        tradingBgCanvas.style.opacity = e.target.checked ? (chartOpacityRange.value / 100) : '0';
+      });
+
+      chartOpacityRange.addEventListener('input', e => {
+        const val = e.target.value;
+        chartOpacityVal.textContent = `${val}%`;
+        if (toggleChartBg.checked) {
+          tradingBgCanvas.style.opacity = val / 100;
+        }
+      });
+
+      // ============================================================
+      // 5B. ANIMATED CANDLESTICK & AREA TRADING CHART BACKGROUND
+      // ============================================================
+      function initTradingChartBackground() {
+        const ctx = tradingBgCanvas.getContext('2d');
+        if (!ctx) return;
+
+        let width = 0;
+        let height = 0;
+        let candles = [];
+        const candleSpacing = 22;
+        let scrollOffset = 0;
+        let lastPrice = 100;
+
+        function generateCandle() {
+          const open = lastPrice;
+          const drift = (Math.random() - 0.485) * 14;
+          const close = Math.max(25, Math.min(175, open + drift));
+          const wickUp = Math.random() * 10 + 2;
+          const wickDown = Math.random() * 10 + 2;
+          const high = Math.max(open, close) + wickUp;
+          const low = Math.min(open, close) - wickDown;
+          lastPrice = close;
+          return { open, close, high, low };
+        }
+
+        function resizeCanvas() {
+          const rect = tradingBgCanvas.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = Math.max(300, rect.width);
+          height = Math.max(100, rect.height);
+          tradingBgCanvas.width = Math.round(width * dpr);
+          tradingBgCanvas.height = Math.round(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          const needed = Math.ceil(width / candleSpacing) + 6;
+          if (candles.length < needed) {
+            while (candles.length < needed) candles.push(generateCandle());
+          }
+        }
+
+        function drawFrame() {
+          ctx.clearRect(0, 0, width, height);
+
+          // Subtle horizontal grid lines
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+          ctx.lineWidth = 1;
+          for (let g = 1; g <= 3; g++) {
+            const gy = (height / 4) * g;
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(width, gy);
+            ctx.stroke();
+          }
+
+          // Smooth horizontal scroll
+          scrollOffset += 0.35;
+          if (scrollOffset >= candleSpacing) {
+            scrollOffset -= candleSpacing;
+            candles.shift();
+            candles.push(generateCandle());
+          }
+
+          // Dynamic vertical scaling
+          let minP = Infinity;
+          let maxP = -Infinity;
+          for (let i = 0; i < candles.length; i++) {
+            if (candles[i].low < minP) minP = candles[i].low;
+            if (candles[i].high > maxP) maxP = candles[i].high;
+          }
+          const padRange = Math.max(12, (maxP - minP) * 0.18);
+          minP -= padRange;
+          maxP += padRange;
+          const mapY = p => height - ((p - minP) / (maxP - minP)) * height;
+
+          // Smooth area line under closing prices
+          ctx.beginPath();
+          candles.forEach((c, i) => {
+            const x = i * candleSpacing - scrollOffset + 6;
+            const y = mapY(c.close);
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Gradient area fill
+          const lastX = (candles.length - 1) * candleSpacing - scrollOffset + 6;
+          ctx.lineTo(lastX, height);
+          ctx.lineTo(-scrollOffset + 6, height);
+          ctx.closePath();
+          const areaGrad = ctx.createLinearGradient(0, 0, 0, height);
+          areaGrad.addColorStop(0, 'rgba(34, 211, 238, 0.18)');
+          areaGrad.addColorStop(1, 'rgba(8, 10, 12, 0)');
+          ctx.fillStyle = areaGrad;
+          ctx.fill();
+
+          // Candlesticks
+          candles.forEach((c, i) => {
+            const x = i * candleSpacing - scrollOffset + 6;
+            const isBull = c.close >= c.open;
+            const color = isBull ? 'rgba(16, 185, 129, 0.72)' : 'rgba(34, 211, 238, 0.48)';
+            const yHigh = mapY(c.high);
+            const yLow = mapY(c.low);
+            const yOpen = mapY(c.open);
+            const yClose = mapY(c.close);
+            const bodyTop = Math.min(yOpen, yClose);
+            const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+
+            // Wick
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x, yHigh);
+            ctx.lineTo(x, yLow);
+            ctx.stroke();
+
+            // Body
+            ctx.fillStyle = color;
+            ctx.fillRect(x - 3.5, bodyTop, 7, bodyH);
+          });
+
+          requestAnimationFrame(drawFrame);
+        }
+
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        drawFrame();
+      }
+
+      copyObsUrlBtn.addEventListener('click', () => {
+        const bg = selectBgMode.value;
+        const obsUrl = `${window.location.origin}${window.location.pathname}?obs=1&bg=${encodeURIComponent(bg)}`;
+        const temp = document.createElement('textarea');
+        temp.value = obsUrl;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('URL para OBS copiada al portapapeles');
+        } catch (err) {
+          showToast('No se pudo copiar la URL automáticamente');
+        } finally {
+          document.body.removeChild(temp);
+        }
+      });
+
+      // ============================================================
+      // 6. INITIALIZATION
+      // ============================================================
+      if (isObsMode) {
+        controlPanelWrapper.classList.add('hidden');
+        const bgParam = urlParams.get('bg') || 'transparent';
+        selectBgMode.value = bgParam;
+        applyBgMode(bgParam);
+      }
+
+      renderSessionUI();
+      initTradingChartBackground();
+      setInterval(renderSessionUI, 1000);
+      setInterval(rotateActiveSession, 4000);
+      setInterval(rotatePromoSlides, 4500);
+      setInterval(rotateBottomBar, 5000);
+    })();
+  </script>
+</body>
+</html>
